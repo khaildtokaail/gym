@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة الجيم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#101114;
+    --surface:#1a1c20;
+    --surface-2:#212429;
+    --line:#2c2f36;
+    --tape:#ff4b26;
+    --tape-dark:#c93a1c;
+    --mint:#3aafa9;
+    --amber:#ffb800;
+    --text:#f2f1ee;
+    --muted:#96979d;
+    --danger:#ff5c5c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Cairo',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  ::selection{background:var(--tape); color:#101114;}
+  a{color:inherit;}
+
+  /* tape divider - signature motif */
+  .tape{
+    height:10px;
+    background:repeating-linear-gradient(135deg, var(--tape) 0 14px, var(--tape-dark) 14px 28px);
+    border-radius:2px;
+  }
+
+  .app{ display:flex; min-height:100vh; }
+
+  /* sidebar */
+  .sidebar{
+    width:230px; flex-shrink:0;
+    background:var(--surface);
+    border-left:1px solid var(--line);
+    display:flex; flex-direction:column;
+    padding:22px 16px;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px; margin-bottom:6px; padding:0 6px;
+  }
+  .brand-mark{
+    width:34px; height:34px; border-radius:8px;
+    background:var(--tape);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-weight:700; color:#101114; font-size:15px;
+    transform:skewX(-8deg);
+  }
+  .brand h1{ font-size:17px; font-weight:800; letter-spacing:0.3px;}
+  .brand p{ font-size:10.5px; color:var(--muted); font-family:'JetBrains Mono',monospace; letter-spacing:1px; text-transform:uppercase;}
+  .nav{ margin-top:26px; display:flex; flex-direction:column; gap:4px; flex:1;}
+  .nav button{
+    all:unset; cursor:pointer;
+    display:flex; align-items:center; gap:10px;
+    padding:11px 12px; border-radius:9px;
+    color:var(--muted); font-weight:600; font-size:14.5px;
+    transition:background .15s, color .15s;
+  }
+  .nav button .num{ font-family:'JetBrains Mono',monospace; font-size:11px; opacity:.6; width:18px;}
+  .nav button:hover{ background:var(--surface-2); color:var(--text);}
+  .nav button.active{ background:var(--tape); color:#101114; }
+  .nav button.active .num{ opacity:.75; }
+  .sidebar-foot{ font-size:10.5px; color:var(--muted); font-family:'JetBrains Mono',monospace; padding:0 6px; line-height:1.6;}
+
+  .main{ flex:1; padding:28px 34px; max-width:1180px; }
+  .topbar{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:18px;}
+  .topbar h2{ font-size:24px; font-weight:800;}
+  .topbar p{ color:var(--muted); font-size:13.5px; margin-top:4px;}
+  .btn{
+    all:unset; cursor:pointer; font-family:'Cairo',sans-serif;
+    background:var(--tape); color:#101114; font-weight:700; font-size:13.5px;
+    padding:10px 18px; border-radius:8px; transition:filter .15s, transform .1s;
+  }
+  .btn:hover{ filter:brightness(1.08); }
+  .btn:active{ transform:scale(.97); }
+  .btn.ghost{ background:transparent; border:1.5px solid var(--line); color:var(--text); }
+  .btn.mint{ background:var(--mint); }
+  .btn.danger{ background:var(--danger); }
+  .btn.sm{ padding:6px 12px; font-size:12.5px; }
+
+  /* cards */
+  .grid{ display:grid; gap:14px; }
+  .cards4{ grid-template-columns:repeat(4,1fr); margin-bottom:22px;}
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px;
+  }
+  .stat .label{ font-size:11.5px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.8px;}
+  .stat .value{ font-family:'JetBrains Mono',monospace; font-size:34px; font-weight:700; margin-top:8px;}
+  .stat .value.accent{ color:var(--tape);}
+  .stat .value.mint{ color:var(--mint);}
+  .stat .value.amber{ color:var(--amber);}
+  .stat .sub{ font-size:11.5px; color:var(--muted); margin-top:4px;}
+
+  .panel{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:20px;}
+  .panel h3{ font-size:15px; font-weight:800; margin-bottom:14px; display:flex; align-items:center; gap:8px;}
+  .panel h3::before{ content:''; width:8px; height:8px; background:var(--tape); border-radius:2px; transform:rotate(45deg);}
+
+  table{ width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{ text-align:right; color:var(--muted); font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.6px; padding:10px 8px; border-bottom:1.5px solid var(--line);}
+  td{ padding:11px 8px; border-bottom:1px solid var(--line); }
+  tr:last-child td{ border-bottom:none; }
+  tr:hover td{ background:rgba(255,255,255,.02); }
+  .badge{ display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; font-family:'JetBrains Mono',monospace;}
+  .badge.active{ background:rgba(58,175,169,.15); color:var(--mint);}
+  .badge.expiring{ background:rgba(255,184,0,.15); color:var(--amber);}
+  .badge.expired{ background:rgba(255,92,92,.15); color:var(--danger);}
+  .locker{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted); }
+
+  /* forms */
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;}
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field.full{ grid-column:1/-1; }
+  .field label{ font-size:12px; color:var(--muted); font-weight:700;}
+  .field input, .field select, .field textarea{
+    all:unset; background:var(--surface-2); border:1px solid var(--line);
+    padding:9px 12px; border-radius:8px; font-size:13.5px; font-family:'Cairo',sans-serif; color:var(--text);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{ border-color:var(--tape); }
+  .row-actions{ display:flex; gap:8px; }
+  .icon-btn{ all:unset; cursor:pointer; color:var(--muted); font-size:13px; padding:4px 6px; border-radius:6px;}
+  .icon-btn:hover{ background:var(--surface-2); color:var(--text); }
+  .icon-btn.danger:hover{ color:var(--danger); }
+  .empty{ text-align:center; color:var(--muted); padding:26px; font-size:13.5px;}
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(120%);
+    background:var(--surface-2); border:1px solid var(--tape); color:var(--text);
+    padding:11px 20px; border-radius:9px; font-size:13.5px; font-weight:600;
+    transition:transform .25s ease; z-index:50;
+  }
+  .toast.show{ transform:translateX(-50%) translateY(0); }
+
+  .ring-wrap{ display:flex; align-items:center; gap:16px;}
+  .ring-info .name{ font-weight:800; font-size:15px;}
+  .ring-info .days{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); margin-top:3px;}
+  .flexbar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center;}
+  .search{ flex:1; min-width:180px;}
+  .tabs2{ display:flex; gap:6px; margin-bottom:16px;}
+  .tabs2 button{ all:unset; cursor:pointer; padding:8px 14px; border-radius:7px; font-size:12.5px; font-weight:700; color:var(--muted); background:var(--surface-2); border:1px solid var(--line);}
+  .tabs2 button.active{ background:var(--tape); color:#101114; border-color:var(--tape);}
+  @media(max-width:900px){ .sidebar{ display:none; } .main{ padding:18px; } .cards4{ grid-template-columns:1fr 1fr;} .form-grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">IR</div>
+      <div>
+        <h1>حديد</h1>
+        <p>Gym OS</p>
+      </div>
+    </div>
+    <div class="tape" style="margin:14px 0 4px;"></div>
+    <div class="nav" id="nav"></div>
+    <div class="sidebar-foot">نظام تجريبي محلي<br>البيانات محفوظة في متصفحك</div>
+  </div>
+
+  <div class="main">
+    <div id="view"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- State & storage ---------------- */
+const KEYS = { members:'gym-members', plans:'gym-plans', trainers:'gym-trainers', attendance:'gym-attendance' };
+let DB = { members:[], plans:[], trainers:[], attendance:[] };
+let currentTab = 'dashboard';
+let editing = { type:null, id:null };
+
+async function loadAll(){
+  for(const k of Object.keys(KEYS)){
+    try{
+      const r = await window.storage.get(KEYS[k], false);
+      DB[k] = r ? JSON.parse(r.value) : null;
+    }catch(e){ DB[k] = null; }
+  }
+  if(!DB.plans){ DB.plans = seedPlans(); await save('plans'); }
+  if(!DB.trainers){ DB.trainers = seedTrainers(); await save('trainers'); }
+  if(!DB.members){ DB.members = seedMembers(); await save('members'); }
+  if(!DB.attendance){ DB.attendance = seedAttendance(); await save('attendance'); }
+}
+async function save(key){
+  try{ await window.storage.set(KEYS[key], JSON.stringify(DB[key]), false); }
+  catch(e){ showToast('تعذر الحفظ، حاول مرة أخرى'); }
+}
+function uid(prefix){ return prefix + '-' + Math.random().toString(36).slice(2,8); }
+
+/* ---------------- Seed data ---------------- */
+function seedPlans(){
+  return [
+    { id: uid('pl'), name:'شهري', durationDays:30, price:350, desc:'اشتراك شهري - دخول غير محدود' },
+    { id: uid('pl'), name:'ربع سنوي', durationDays:90, price:900, desc:'٣ أشهر + جلستين تدريب شخصي' },
+    { id: uid('pl'), name:'سنوي', durationDays:365, price:3200, desc:'اشتراك سنوي كامل + خصم على المكملات' },
+  ];
+}
+function seedTrainers(){
+  return [
+    { id: uid('tr'), name:'أحمد سامي', spec:'تضخيم عضلي', phone:'01001112223', email:'ahmed@iron.gym' },
+    { id: uid('tr'), name:'مريم عادل', spec:'كارديو ولياقة', phone:'01112223334', email:'mariam@iron.gym' },
+  ];
+}
+function daysFromNow(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function seedMembers(){
+  const p = DB.plans && DB.plans.length ? DB.plans : seedPlans();
+  const t = DB.trainers && DB.trainers.length ? DB.trainers : seedTrainers();
+  return [
+    { id: uid('m'), code:'M-1001', name:'كريم منصور', phone:'01234567890', email:'karim@mail.com', planId:p[0].id, trainerId:t[0].id, joinDate: daysFromNow(-25), expiryDate: daysFromNow(5) },
+    { id: uid('m'), code:'M-1002', name:'سارة فؤاد', phone:'01098765432', email:'sara@mail.com', planId:p[1].id, trainerId:t[1].id, joinDate: daysFromNow(-60), expiryDate: daysFromNow(30) },
+    { id: uid('m'), code:'M-1003', name:'يوسف حسن', phone:'01555443322', email:'youssef@mail.com', planId:p[2].id, trainerId:t[0].id, joinDate: daysFromNow(-400), expiryDate: daysFromNow(-35) },
+  ];
+}
+function seedAttendance(){
+  const m = DB.members && DB.members.length ? DB.members : [];
+  if(!m.length) return [];
+  const out = [];
+  for(let i=0;i<10;i++){
+    out.push({ id: uid('a'), memberId: m[i % m.length].id, date: daysFromNow(-i), time: (8+ (i%10)) + ':00' });
+  }
+  return out;
+}
+
+/* ---------------- Helpers (SQL-equivalent operations) ---------------- */
+function getPlan(id){ return DB.plans.find(p=>p.id===id); }
+function getTrainer(id){ return DB.trainers.find(t=>t.id===id); }
+function memberStatus(mem){
+  const today = new Date().toISOString().slice(0,10);
+  const diff = Math.ceil((new Date(mem.expiryDate) - new Date(today)) / 86400000);
+  if(diff < 0) return {label:'منتهي', cls:'expired', diff};
+  if(diff <= 7) return {label:'قارب على الانتهاء', cls:'expiring', diff};
+  return {label:'نشط', cls:'active', diff};
+}
+// Procedure-equivalent: RegisterMember
+function registerMember(data){
+  const plan = getPlan(data.planId);
+  const join = data.joinDate || new Date().toISOString().slice(0,10);
+  const expiry = new Date(join);
+  expiry.setDate(expiry.getDate() + (plan ? plan.durationDays : 30));
+  const nextNum = 1001 + DB.members.length;
+  return {
+    id: uid('m'), code:'M-'+nextNum, name:data.name, phone:data.phone, email:data.email,
+    planId:data.planId, trainerId:data.trainerId, joinDate:join, expiryDate: expiry.toISOString().slice(0,10)
+  };
+}
+// Query-equivalent: attendance report grouped by date
+function attendanceByDate(fromDate, toDate){
+  const map = {};
+  DB.attendance.forEach(a=>{
+    if(fromDate && a.date < fromDate) return;
+    if(toDate && a.date > toDate) return;
+    map[a.date] = (map[a.date]||0) + 1;
+  });
+  return Object.entries(map).sort((a,b)=> b[0]<a[0]?1:-1);
+}
+// Query-equivalent: attendance report grouped by member
+function attendanceByMember(){
+  const map = {};
+  DB.attendance.forEach(a=>{ map[a.memberId] = (map[a.memberId]||0)+1; });
+  return Object.entries(map).map(([mid,count])=>({ member: DB.members.find(m=>m.id===mid), count }))
+    .filter(x=>x.member).sort((a,b)=> b.count - a.count);
+}
+
+/* ---------------- UI shell ---------------- */
+const NAV_ITEMS = [
+  { id:'dashboard', label:'الرئيسية' },
+  { id:'members', label:'الأعضاء' },
+  { id:'trainers', label:'المدربين' },
+  { id:'plans', label:'الخطط' },
+  { id:'attendance', label:'الحضور' },
+  { id:'reports', label:'التقارير' },
+];
+function renderNav(){
+  const nav = document.getElementById('nav');
+  nav.innerHTML = '';
+  NAV_ITEMS.forEach((it,i)=>{
+    const b = document.createElement('button');
+    b.className = 'nav-btn' + (currentTab===it.id ? ' active' : '');
+    b.innerHTML = `<span class="num mono">${String(i+1).padStart(2,'0')}</span><span>${it.label}</span>`;
+    b.onclick = ()=>{ currentTab = it.id; render(); };
+    nav.appendChild(b);
+  });
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+/* ---------------- Views ---------------- */
+function viewDashboard(){
+  const total = DB.members.length;
+  const active = DB.members.filter(m=>memberStatus(m).cls==='active').length;
+  const expiring = DB.members.filter(m=>memberStatus(m).cls==='expiring').length;
+  const today = new Date().toISOString().slice(0,10);
+  const todayCount = DB.attendance.filter(a=>a.date===today).length;
+
+  const soonest = [...DB.members].sort((a,b)=> new Date(a.expiryDate) - new Date(b.expiryDate))[0];
+  let ringHtml = '';
+  if(soonest){
+    const st = memberStatus(soonest);
+    const pct = Math.max(0, Math.min(100, 100 - st.diff*2));
+    const r = 34, c = 2*Math.PI*r;
+    ringHtml = `
+      <div class="ring-wrap">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="${r}" fill="none" stroke="#2c2f36" stroke-width="8"/>
+          <circle cx="40" cy="40" r="${r}" fill="none" stroke="${st.cls==='expired'?'var(--danger)':st.cls==='expiring'?'var(--amber)':'var(--mint)'}" stroke-width="8"
+            stroke-dasharray="${c}" stroke-dashoffset="${c - (pct/100)*c}" stroke-linecap="round" transform="rotate(-90 40 40)"/>
+        </svg>
+        <div class="ring-info">
+          <div class="name">${soonest.name}</div>
+          <div class="days">${st.diff>=0? 'باقي '+st.diff+' يوم' : 'منتهي منذ '+Math.abs(st.diff)+' يوم'}</div>
+          <div class="days">${getPlan(soonest.planId)?.name || '-'}</div>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('view').innerHTML = `
+    <div class="topbar">
+      <div><h2>لوحة التحكم</h2><p>نظرة سريعة على أداء الجيم اليوم</p></div>
+      <button class="btn" onclick="currentTab='members'; render(); setTimeout(openMemberForm,0)">+ تسجيل عضو جديد</button>
+    </div>
+    <div class="grid cards4">
+      <div class="card stat"><div class="label">إجمالي الأعضاء</div><div class="value">${total}</div><div class="sub">عضو مسجل</div></div>
+      <div class="card stat"><div class="label">اشتراكات نشطة</div><div class="value mint">${active}</div><div class="sub">لا تحتاج تجديد قريب</div></div>
+      <div class="card stat"><div class="label">قارب على الانتهاء</div><div class="value amber">${expiring}</div><div class="sub">خلال ٧ أيام القادمة</div></div>
+      <div class="card stat"><div class="label">حضور اليوم</div><div class="value accent">${todayCount}</div><div class="sub">تسجيل دخول</div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1.3fr 1fr;">
+      <div class="panel">
+        <h3>تنبيهات تجديد الاشتراك</h3>
+        ${renderExpiryTable(DB.members.filter(m=>['expiring','expired'].includes(memberStatus(m).cls)))}
+      </div>
+      <div class="panel">
+        <h3>الأقرب للانتهاء</h3>
+        ${soonest ? ringHtml : '<div class="empty">لا يوجد أعضاء بعد</div>'}
+      </div>
+    </div>
+  `;
+}
+function renderExpiryTable(list){
+  if(!list.length) return '<div class="empty">لا توجد تنبيهات حالياً 🎉</div>';
+  return `<table><thead><tr><th>العضو</th><th>الخطة</th><th>تاريخ الانتهاء</th><th>الحالة</th></tr></thead><tbody>
+    ${list.map(m=>{
+      const st = memberStatus(m);
+      return `<tr><td>${m.name}</td><td>${getPlan(m.planId)?.name||'-'}</td><td class="mono">${m.expiryDate}</td><td><span class="badge ${st.cls}">${st.label}</span></td></tr>`;
+    }).join('')}
+  </tbody></table>`;
+}
+
+function viewMembers(){
+  document.getElementById('view').innerHTML = `
+    <div class="topbar">
+      <div><h2>الأعضاء</h2><p>${DB.members.length} عضو مسجل في النظام</p></div>
+      <button class="btn" onclick="openMemberForm()">+ تسجيل عضو جديد</button>
+    </div>
+    <div class="flexbar">
+      <input class="search" id="memberSearch" placeholder="ابحث بالاسم أو رقم الهاتف..." oninput="renderMembersTable()">
+    </div>
+    <div class="panel" id="membersPanel"></div>
+    <div id="memberFormWrap"></div>
+  `;
+  renderMembersTable();
+}
+function renderMembersTable(){
+  const q = (document.getElementById('memberSearch')?.value || '').trim();
+  let list = DB.members;
+  if(q) list = list.filter(m=> m.name.includes(q) || m.phone.includes(q));
+  const panel = document.getElementById('membersPanel');
+  if(!list.length){ panel.innerHTML = '<div class="empty">لا يوجد أعضاء مطابقين</div>'; return; }
+  panel.innerHTML = `<table><thead><tr>
+    <th>الكود</th><th>الاسم</th><th>الهاتف</th><th>الخطة</th><th>المدرب</th><th>الانتهاء</th><th>الحالة</th><th></th>
+  </tr></thead><tbody>
+  ${list.map(m=>{
+    const st = memberStatus(m);
+    return `<tr>
+      <td class="locker">${m.code}</td>
+      <td>${m.name}</td>
+      <td class="mono">${m.phone}</td>
+      <td>${getPlan(m.planId)?.name || '-'}</td>
+      <td>${getTrainer(m.trainerId)?.name || '-'}</td>
+      <td class="mono">${m.expiryDate}</td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+      <td class="row-actions">
+        <button class="icon-btn" onclick="checkInMember('${m.id}')" title="تسجيل حضور">✓ حضور</button>
+        <button class="icon-btn" onclick="openMemberForm('${m.id}')">تعديل</button>
+        <button class="icon-btn danger" onclick="deleteMember('${m.id}')">حذف</button>
+      </td>
+    </tr>`;
+  }).join('')}
+  </tbody></table>`;
+}
+function openMemberForm(id){
+  editing = { type:'member', id: id || null };
+  const m = id ? DB.members.find(x=>x.id===id) : null;
+  const wrap = document.getElementById('memberFormWrap');
+  wrap.innerHTML = `
+    <div class="panel">
+      <h3>${m ? 'تعديل بيانات عضو' : 'تسجيل عضو جديد'}</h3>
+      <div class="form-grid">
+        <div class="field"><label>الاسم الكامل</label><input id="f-name" value="${m?m.name:''}" placeholder="مثال: محمد علي"></div>
+        <div class="field"><label>رقم الهاتف</label><input id="f-phone" value="${m?m.phone:''}" placeholder="01xxxxxxxxx"></div>
+        <div class="field"><label>البريد الإلكتروني</label><input id="f-email" value="${m?m.email:''}" placeholder="name@mail.com"></div>
+        <div class="field"><label>تاريخ الانضمام</label><input id="f-join" type="date" value="${m?m.joinDate:new Date().toISOString().slice(0,10)}"></div>
+        <div class="field"><label>خطة الاشتراك</label>
+          <select id="f-plan">${DB.plans.map(p=>`<option value="${p.id}" ${m&&m.planId===p.id?'selected':''}>${p.name} — ${p.durationDays} يوم — ${p.price} ج.م</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>المدرب المسؤول</label>
+          <select id="f-trainer">${DB.trainers.map(t=>`<option value="${t.id}" ${m&&m.trainerId===t.id?'selected':''}>${t.name} — ${t.spec}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button class="btn" onclick="submitMemberForm()">${m?'حفظ التعديلات':'تسجيل العضو'}</button>
+        <button class="btn ghost" onclick="document.getElementById('memberFormWrap').innerHTML=''">إلغاء</button>
+      </div>
+    </div>
+  `;
+  wrap.scrollIntoView({behavior:'smooth', block:'center'});
+}
+async function submitMemberForm(){
+  const name = document.getElementById('f-name').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  const join = document.getElementById('f-join').value;
+  const planId = document.getElementById('f-plan').value;
+  const trainerId = document.getElementById('f-trainer').value;
+  if(!name || !phone){ showToast('من فضلك أدخل الاسم ورقم الهاتف'); return; }
+
+  if(editing.id){
+    const m = DB.members.find(x=>x.id===editing.id);
+    const plan = getPlan(planId);
+    const expiry = new Date(join); expiry.setDate(expiry.getDate() + (plan?plan.durationDays:30));
+    Object.assign(m, { name, phone, email, joinDate:join, planId, trainerId, expiryDate: expiry.toISOString().slice(0,10) });
+    showToast('تم تحديث بيانات العضو');
+  } else {
+    const rec = registerMember({ name, phone, email, joinDate:join, planId, trainerId });
+    DB.members.push(rec);
+    showToast('تم تسجيل العضو بنجاح — الكود: ' + rec.code);
+  }
+  await save('members');
+  document.getElementById('memberFormWrap').innerHTML = '';
+  renderMembersTable();
+  editing = { type:null, id:null };
+}
+async function deleteMember(id){
+  DB.members = DB.members.filter(m=>m.id!==id);
+  DB.attendance = DB.attendance.filter(a=>a.memberId!==id);
+  await save('members'); await save('attendance');
+  renderMembersTable();
+  showToast('تم حذف العضو');
+}
+async function checkInMember(id){
+  const now = new Date();
+  DB.attendance.push({ id: uid('a'), memberId:id, date: now.toISOString().slice(0,10), time: now.getHours()+':'+String(now.getMinutes()).padStart(2,'0') });
+  await save('attendance');
+  showToast('تم تسجيل الحضور ✓');
+}
+
+function viewTrainers(){
+  document.getElementById('view').innerHTML = `
+    <div class="topbar">
+      <div><h2>المدربون</h2><p>${DB.trainers.length} مدرب في الفريق</p></div>
+      <button class="btn" onclick="openTrainerForm()">+ إضافة مدرب</button>
+    </div>
+    <div class="panel" id="trainersPanel"></div>
+    <div id="trainerFormWrap"></div>
+  `;
+  renderTrainersTable();
+}
+function renderTrainersTable(){
+  const panel = document.getElementById('trainersPanel');
+  if(!DB.trainers.length){ panel.innerHTML = '<div class="empty">لا يوجد مدربون بعد</div>'; return; }
+  panel.innerHTML = `<table><thead><tr><th>الاسم</th><th>التخصص</th><th>الهاتف</th><th>البريد</th><th>عدد الأعضاء</th><th></th></tr></thead><tbody>
+  ${DB.trainers.map(t=>{
+    const cnt = DB.members.filter(m=>m.trainerId===t.id).length;
+    return `<tr><td>${t.name}</td><td>${t.spec}</td><td class="mono">${t.phone}</td><td class="mono">${t.email}</td><td>${cnt}</td>
+      <td class="row-actions"><button class="icon-btn" onclick="openTrainerForm('${t.id}')">تعديل</button><button class="icon-btn danger" onclick="deleteTrainer('${t.id}')">حذف</button></td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function openTrainerForm(id){
+  editing = { type:'trainer', id: id||null };
+  const t = id ? DB.trainers.find(x=>x.id===id) : null;
+  document.getElementById('trainerFormWrap').innerHTML = `
+    <div class="panel">
+      <h3>${t?'تعديل مدرب':'إضافة مدرب جديد'}</h3>
+      <div class="form-grid">
+        <div class="field"><label>الاسم</label><input id="t-name" value="${t?t.name:''}"></div>
+        <div class="field"><label>التخصص</label><input id="t-spec" value="${t?t.spec:''}" placeholder="مثال: تضخيم عضلي"></div>
+        <div class="field"><label>الهاتف</label><input id="t-phone" value="${t?t.phone:''}"></div>
+        <div class="field"><label>البريد الإلكتروني</label><input id="t-email" value="${t?t.email:''}"></div>
+      </div>
+      <div class="row-actions">
+        <button class="btn" onclick="submitTrainerForm()">${t?'حفظ':'إضافة'}</button>
+        <button class="btn ghost" onclick="document.getElementById('trainerFormWrap').innerHTML=''">إلغاء</button>
+      </div>
+    </div>`;
+}
+async function submitTrainerForm(){
+  const name = document.getElementById('t-name').value.trim();
+  const spec = document.getElementById('t-spec').value.trim();
+  const phone = document.getElementById('t-phone').value.trim();
+  const email = document.getElementById('t-email').value.trim();
+  if(!name){ showToast('أدخل اسم المدرب'); return; }
+  if(editing.id){
+    Object.assign(DB.trainers.find(x=>x.id===editing.id), {name,spec,phone,email});
+  } else {
+    DB.trainers.push({ id: uid('tr'), name, spec, phone, email });
+  }
+  await save('trainers');
+  document.getElementById('trainerFormWrap').innerHTML = '';
+  renderTrainersTable();
+  showToast('تم الحفظ');
+}
+async function deleteTrainer(id){
+  DB.trainers = DB.trainers.filter(t=>t.id!==id);
+  await save('trainers');
+  renderTrainersTable();
+  showToast('تم حذف المدرب');
+}
+
+function viewPlans(){
+  document.getElementById('view').innerHTML = `
+    <div class="topbar">
+      <div><h2>خطط الاشتراك</h2><p>${DB.plans.length} خطة متاحة</p></div>
+      <button class="btn" onclick="openPlanForm()">+ إضافة خطة</button>
+    </div>
+    <div class="grid cards4" id="plansGrid"></div>
+    <div id="planFormWrap"></div>
+  `;
+  renderPlansGrid();
+}
+function renderPlansGrid(){
+  const grid = document.getElementById('plansGrid');
+  grid.style.gridTemplateColumns = 'repeat(3,1fr)';
+  grid.innerHTML = DB.plans.map(p=>{
+    const count = DB.members.filter(m=>m.planId===p.id).length;
+    return `<div class="card">
+      <div class="label" style="color:var(--tape); font-weight:800; font-size:15px; text-transform:none;">${p.name}</div>
+      <div class="value mono" style="font-size:26px;">${p.price}<span style="font-size:13px; color:var(--muted);"> ج.م</span></div>
+      <div class="sub">${p.durationDays} يوم — ${p.desc}</div>
+      <div class="sub" style="margin-top:8px;">${count} مشترك</div>
+      <div class="row-actions" style="margin-top:12px;">
+        <button class="icon-btn" onclick="openPlanForm('${p.id}')">تعديل</button>
+        <button class="icon-btn danger" onclick="deletePlan('${p.id}')">حذف</button>
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty">لا توجد خطط</div>';
+}
+function openPlanForm(id){
+  editing = { type:'plan', id:id||null };
+  const p = id ? DB.plans.find(x=>x.id===id) : null;
+  document.getElementById('planFormWrap').innerHTML = `
+    <div class="panel">
+      <h3>${p?'تعديل خطة':'إضافة خطة جديدة'}</h3>
+      <div class="form-grid">
+        <div class="field"><label>اسم الخطة</label><input id="p-name" value="${p?p.name:''}"></div>
+        <div class="field"><label>المدة (بالأيام)</label><input id="p-dur" type="number" value="${p?p.durationDays:30}"></div>
+        <div class="field"><label>السعر (ج.م)</label><input id="p-price" type="number" value="${p?p.price:0}"></div>
+        <div class="field full"><label>الوصف</label><input id="p-desc" value="${p?p.desc:''}"></div>
+      </div>
+      <div class="row-actions">
+        <button class="btn" onclick="submitPlanForm()">${p?'حفظ':'إضافة'}</button>
+        <button class="btn ghost" onclick="document.getElementById('planFormWrap').innerHTML=''">إلغاء</button>
+      </div>
+    </div>`;
+}
+async function submitPlanForm(){
+  const name = document.getElementById('p-name').value.trim();
+  const durationDays = parseInt(document.getElementById('p-dur').value)||30;
+  const price = parseFloat(document.getElementById('p-price').value)||0;
+  const desc = document.getElementById('p-desc').value.trim();
+  if(!name){ showToast('أدخل اسم الخطة'); return; }
+  if(editing.id){ Object.assign(DB.plans.find(x=>x.id===editing.id), {name,durationDays,price,desc}); }
+  else{ DB.plans.push({ id: uid('pl'), name, durationDays, price, desc }); }
+  await save('plans');
+  document.getElementById('planFormWrap').innerHTML = '';
+  renderPlansGrid();
+  showToast('تم الحفظ');
+}
+async function deletePlan(id){
+  DB.plans = DB.plans.filter(p=>p.id!==id);
+  await save('plans');
+  renderPlansGrid();
+  showToast('تم حذف الخطة');
+}
+
+function viewAttendance(){
+  document.getElementById('view').innerHTML = `
+    <div class="topbar">
+      <div><h2>الحضور</h2><p>سجل حضور الأعضاء اليومي</p></div>
+    </div>
+    <div class="panel">
+      <h3>تسجيل حضور سريع</h3>
+      <div class="flexbar">
+        <select id="quickMember" style="flex:1; min-width:220px; background:var(--surface-2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 12px; font-family:'Cairo',sans-serif;">
+          ${DB.members.map(m=>`<option value="${m.id}">${m.name} (${m.code})</option>`).join('')}
+        </select>
+        <button class="btn mint" onclick="quickCheckIn()">✓ تسجيل حضور</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>سجل الحضور (الأحدث أولاً)</h3>
+      <div id="attTable"></div>
+    </div>
+  `;
+  renderAttendanceTable();
+}
+function renderAttendanceTable(){
+  const list = [...DB.attendance].sort((a,b)=> (b.date+b.time) > (a.date+a.time) ? 1 : -1).slice(0,50);
+  document.getElementById('attTable').innerHTML = list.length ? `<table><thead><tr><th>العضو</th><th>التاريخ</th><th>الوقت</th></tr></thead><tbody>
+    ${list.map(a=>{
+      const m = DB.members.find(x=>x.id===a.memberId);
+      return `<tr><td>${m?m.name:'عضو محذوف'}</td><td class="mono">${a.date}</td><td class="mono">${a.time}</td></tr>`;
+    }).join('')}
+  </tbody></table>` : '<div class="empty">لا يوجد سجل حضور بعد</div>';
+}
+async function quickCheckIn(){
+  const id = document.getElementById('quickMember').value;
+  if(!id){ showToast('اختر عضواً أولاً'); return; }
+  await checkInMember(id);
+  renderAttendanceTable();
+}
+
+let reportTab = 'byDate';
+function viewReports(){
+  document.getElementById('view').innerHTML = `
+    <div class="topbar">
+      <div><h2>التقارير</h2><p>تقارير الحضور وتنبيهات الاشتراكات</p></div>
+    </div>
+    <div class="tabs2">
+      <button class="${reportTab==='byDate'?'active':''}" onclick="reportTab='byDate'; viewReports()">الحضور حسب التاريخ</button>
+      <button class="${reportTab==='byMember'?'active':''}" onclick="reportTab='byMember'; viewReports()">الحضور حسب العضو</button>
+      <button class="${reportTab==='expiry'?'active':''}" onclick="reportTab='expiry'; viewReports()">تنبيهات التجديد</button>
+    </div>
+    <div class="panel" id="reportPanel"></div>
+  `;
+  const panel = document.getElementById('reportPanel');
+  if(reportTab==='byDate'){
+    const rows = attendanceByDate();
+    panel.innerHTML = rows.length ? `<table><thead><tr><th>التاريخ</th><th>عدد الحضور</th></tr></thead><tbody>
+      ${rows.map(([date,count])=>`<tr><td class="mono">${date}</td><td>${count}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="empty">لا توجد بيانات</div>';
+  } else if(reportTab==='byMember'){
+    const rows = attendanceByMember();
+    panel.innerHTML = rows.length ? `<table><thead><tr><th>العضو</th><th>عدد مرات الحضور</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td>${r.member.name}</td><td>${r.count}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="empty">لا توجد بيانات</div>';
+  } else {
+    const list = DB.members.filter(m=>['expiring','expired'].includes(memberStatus(m).cls));
+    panel.innerHTML = renderExpiryTable(list);
+  }
+}
+
+/* ---------------- Router ---------------- */
+function render(){
+  renderNav();
+  if(currentTab==='dashboard') viewDashboard();
+  else if(currentTab==='members') viewMembers();
+  else if(currentTab==='trainers') viewTrainers();
+  else if(currentTab==='plans') viewPlans();
+  else if(currentTab==='attendance') viewAttendance();
+  else if(currentTab==='reports') viewReports();
+}
+
+(async function init(){
+  document.getElementById('view').innerHTML = '<div class="empty">جارِ التحميل...</div>';
+  await loadAll();
+  render();
+})();
+</script>
+</body>
+</html>
